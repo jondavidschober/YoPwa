@@ -17,7 +17,7 @@ export default function Home() {
   const { toast } = useToast();
   const [isAddFriendOpen, setIsAddFriendOpen] = useState(false);
   const [friendEmail, setFriendEmail] = useState("");
-  const [activeTab, setActiveTab] = useState("home");
+
   const [ws, setWs] = useState<WebSocket | null>(null);
   const [notificationPermission, setNotificationPermission] = useState(Notification.permission);
 
@@ -276,305 +276,179 @@ export default function Home() {
     return `${Math.floor(diffInMinutes / 1440)} days ago`;
   };
 
+  // Get random bright colors for friend rows  
+  const getColorForFriend = (index: number) => {
+    const colors = [
+      'bg-gradient-to-r from-green-400 to-green-500',
+      'bg-gradient-to-r from-blue-400 to-blue-500', 
+      'bg-gradient-to-r from-purple-400 to-purple-500',
+      'bg-gradient-to-r from-pink-400 to-pink-500',
+      'bg-gradient-to-r from-yellow-400 to-yellow-500',
+      'bg-gradient-to-r from-red-400 to-red-500',
+      'bg-gradient-to-r from-indigo-400 to-indigo-500',
+      'bg-gradient-to-r from-teal-400 to-teal-500',
+      'bg-gradient-to-r from-orange-400 to-orange-500'
+    ];
+    return colors[index % colors.length];
+  };
+
   return (
-    <div className="min-h-screen bg-yo-light font-inter">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b border-gray-100 sticky top-0 z-40">
-        <div className="max-w-md mx-auto px-4 py-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-yo-purple rounded-full flex items-center justify-center">
-                <span className="text-white font-bold text-sm">Y</span>
-              </div>
-              <h1 className="text-2xl font-black text-yo-purple">Yo</h1>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                className="relative p-2"
-                onClick={async () => {
-                  if (notificationPermission === 'default') {
-                    const permission = await Notification.requestPermission();
-                    setNotificationPermission(permission);
-                  }
-                }}
-              >
-                <Bell className={`h-5 w-5 ${notificationPermission === 'granted' ? 'text-yo-green' : 'text-yo-gray'}`} />
-                {notificationCount.count > 0 && (
-                  <Badge className="absolute -top-1 -right-1 h-5 w-5 rounded-full p-0 bg-yo-pink text-white text-xs flex items-center justify-center">
-                    {notificationCount.count}
-                  </Badge>
-                )}
-              </Button>
-              <div className="w-8 h-8 rounded-full overflow-hidden border-2 border-yo-purple bg-yo-purple">
-                {(user as UserType).profileImageUrl ? (
-                  <img 
-                    src={(user as UserType).profileImageUrl!} 
-                    alt="Profile" 
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-white font-bold text-sm">
-                    {(user as UserType).firstName?.[0] || (user as UserType).email?.[0] || 'U'}
-                  </div>
-                )}
-              </div>
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                onClick={async () => {
-                  await apiRequest('POST', '/api/auth/logout');
-                  window.location.reload();
-                }}
-                className="text-yo-gray hover:text-yo-purple"
-              >
-                Logout
-              </Button>
-            </div>
+    <div className="min-h-screen bg-purple-600 relative overflow-hidden">
+      {/* Header with Yo logo */}
+      <div className="text-center py-8 px-4">
+        <h1 className="text-8xl font-black text-white mb-2 tracking-wider">Yo</h1>
+        <p className="text-white/80 text-lg font-medium">It's that simple.</p>
+        
+        {notificationPermission !== 'granted' && (
+          <div className="mt-6">
+            <Button 
+              className="bg-white/20 backdrop-blur text-white border border-white/30 hover:bg-white/30 rounded-full px-6 py-2"
+              onClick={async () => {
+                const permission = await Notification.requestPermission();
+                setNotificationPermission(permission);
+              }}
+            >
+              Enable notifications
+            </Button>
           </div>
-        </div>
-      </header>
-
-      {/* Main Content */}
-      <main className="max-w-md mx-auto px-4 pb-20">
-        {activeTab === "home" && (
-          <>
-            {/* Welcome Section */}
-            <section className="py-8 text-center">
-              <div className="mb-8">
-                <h2 className="text-4xl font-black text-yo-dark mb-2">Ready to Yo?</h2>
-                <p className="text-yo-gray">Tap to send a Yo to your friends</p>
-                {notificationPermission !== 'granted' && (
-                  <div className="mt-4 p-3 bg-yo-orange/10 rounded-xl">
-                    <p className="text-sm text-yo-orange font-medium mb-2">🔔 Enable notifications for the best experience!</p>
-                    <Button 
-                      size="sm" 
-                      className="bg-yo-orange text-white hover:bg-yo-orange/90"
-                      onClick={async () => {
-                        const permission = await Notification.requestPermission();
-                        setNotificationPermission(permission);
-                      }}
-                    >
-                      Enable Notifications
-                    </Button>
-                  </div>
-                )}
-              </div>
-              
-              {/* Main Yo Button */}
-              <div className="mb-8">
-                <Button
-                  className="w-48 h-48 bg-gradient-to-br from-yo-purple to-yo-blue rounded-full shadow-2xl text-white font-black text-5xl hover:shadow-3xl transition-all duration-300 mx-auto hover:scale-105"
-                  onClick={handleMainYoClick}
-                  disabled={broadcastYoMutation.isPending}
-                >
-                  {broadcastYoMutation.isPending ? "..." : "Yo"}
-                </Button>
-              </div>
-              
-              {/* Quick Stats */}
-              <div className="grid grid-cols-3 gap-4 mb-8">
-                <Card className="p-4 text-center">
-                  <div className="text-2xl font-black text-yo-purple">{stats.yosSent}</div>
-                  <div className="text-xs text-yo-gray">Yos Sent</div>
-                </Card>
-                <Card className="p-4 text-center">
-                  <div className="text-2xl font-black text-yo-pink">{stats.yosReceived}</div>
-                  <div className="text-xs text-yo-gray">Yos Received</div>
-                </Card>
-                <Card className="p-4 text-center">
-                  <div className="text-2xl font-black text-yo-green">{stats.friendsCount}</div>
-                  <div className="text-xs text-yo-gray">Friends</div>
-                </Card>
-              </div>
-            </section>
-
-            {/* Friends Section */}
-            <section>
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-xl font-bold text-yo-dark">Friends</h3>
-                <Dialog open={isAddFriendOpen} onOpenChange={setIsAddFriendOpen}>
-                  <DialogTrigger asChild>
-                    <Button className="bg-yo-purple text-white px-4 py-2 rounded-xl font-medium text-sm">
-                      <Plus className="h-4 w-4 mr-2" />
-                      Add Friend
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="max-w-sm rounded-3xl">
-                    <DialogHeader>
-                      <DialogTitle className="text-2xl font-bold text-yo-dark text-center">Add Friend</DialogTitle>
-                      <p className="text-yo-gray text-sm text-center">Enter email to send a friend request</p>
-                    </DialogHeader>
-                    <div className="space-y-4">
-                      <Input
-                        type="email"
-                        placeholder="friend@example.com"
-                        value={friendEmail}
-                        onChange={(e) => setFriendEmail(e.target.value)}
-                        className="px-4 py-3 border border-gray-200 rounded-2xl"
-                      />
-                      <div className="flex space-x-3">
-                        <Button 
-                          variant="outline" 
-                          className="flex-1 py-3 rounded-2xl" 
-                          onClick={() => setIsAddFriendOpen(false)}
-                        >
-                          Cancel
-                        </Button>
-                        <Button 
-                          className="flex-1 py-3 bg-yo-purple text-white rounded-2xl"
-                          onClick={() => addFriendMutation.mutate(friendEmail)}
-                          disabled={!friendEmail || addFriendMutation.isPending}
-                        >
-                          {addFriendMutation.isPending ? "Adding..." : "Add Friend"}
-                        </Button>
-                      </div>
-                    </div>
-                  </DialogContent>
-                </Dialog>
-              </div>
-              
-              {/* Friends List */}
-              <div className="space-y-3">
-                {friends.length === 0 ? (
-                  <Card className="p-6 text-center">
-                    <p className="text-yo-gray">No friends yet. Add some friends to start sending Yos!</p>
-                  </Card>
-                ) : (
-                  friends.map((friendship) => (
-                    <Card key={friendship.id} className="p-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-3">
-                          <div className="relative">
-                            <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-yo-purple bg-yo-purple">
-                              {friendship.friend.profileImageUrl ? (
-                                <img 
-                                  src={friendship.friend.profileImageUrl} 
-                                  alt={friendship.friend.firstName || 'Friend'} 
-                                  className="w-full h-full object-cover"
-                                />
-                              ) : (
-                                <div className="w-full h-full flex items-center justify-center text-white font-bold">
-                                  {friendship.friend.firstName?.[0] || friendship.friend.email?.[0] || 'F'}
-                                </div>
-                              )}
-                            </div>
-                            <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-yo-green rounded-full border-2 border-white"></div>
-                          </div>
-                          <div>
-                            <p className="font-semibold text-yo-dark">
-                              {friendship.friend.firstName 
-                                ? `${friendship.friend.firstName} ${friendship.friend.lastName || ''}`.trim()
-                                : friendship.friend.email
-                              }
-                            </p>
-                            <p className="text-xs text-yo-gray">
-                              Friends since {new Date(friendship.createdAt).toLocaleDateString()}
-                            </p>
-                          </div>
-                        </div>
-                        <Button 
-                          className="bg-yo-purple text-white px-4 py-2 rounded-xl font-bold text-sm hover:bg-yo-purple/90"
-                          onClick={() => handleFriendYoClick(friendship.friendId)}
-                          disabled={sendYoMutation.isPending}
-                        >
-                          Yo
-                        </Button>
-                      </div>
-                    </Card>
-                  ))
-                )}
-              </div>
-            </section>
-
-            {/* Recent Activity */}
-            <section className="mt-8">
-              <h3 className="text-xl font-bold text-yo-dark mb-4">Recent Activity</h3>
-              <div className="space-y-3">
-                {recentYos.length === 0 ? (
-                  <Card className="p-6 text-center">
-                    <p className="text-yo-gray">No activity yet. Send your first Yo!</p>
-                  </Card>
-                ) : (
-                  recentYos.map((yo) => (
-                    <Card key={yo.id} className="p-4">
-                      <div className="flex items-center space-x-3">
-                        <div className="w-8 h-8 rounded-full overflow-hidden bg-yo-purple">
-                          {yo.sender.profileImageUrl ? (
-                            <img 
-                              src={yo.sender.profileImageUrl} 
-                              alt={yo.sender.firstName || 'User'} 
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center text-white font-bold text-xs">
-                              {yo.sender.firstName?.[0] || yo.sender.email?.[0] || 'U'}
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex-1">
-                          <p className="text-sm">
-                            {yo.senderId === (user as UserType).id ? (
-                              <>You sent <span className="font-semibold">{yo.recipient.firstName || yo.recipient.email}</span> a Yo</>
-                            ) : (
-                              <><span className="font-semibold">{yo.sender.firstName || yo.sender.email}</span> sent you a Yo</>
-                            )}
-                          </p>
-                          <p className="text-xs text-yo-gray">{formatTimeAgo(yo.createdAt)}</p>
-                        </div>
-                        <div className={`font-bold ${yo.senderId === (user as UserType).id ? 'text-yo-gray' : 'text-yo-purple'}`}>
-                          Yo
-                        </div>
-                      </div>
-                    </Card>
-                  ))
-                )}
-              </div>
-            </section>
-          </>
         )}
-      </main>
+      </div>
 
-      {/* Bottom Navigation */}
-      <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 z-30">
-        <div className="max-w-md mx-auto px-4 py-2">
-          <div className="flex items-center justify-around">
+      {/* Friends List - Simple colorful rows */}
+      <div className="flex-1 px-4 pb-20">
+        {friends.length === 0 ? (
+          <div className="text-center py-12">
+            <p className="text-white/70 text-lg mb-6">Add friends to start sending Yos</p>
             <Button 
-              variant="ghost" 
-              className={`flex flex-col items-center space-y-1 py-2 px-4 ${activeTab === 'home' ? 'text-yo-purple' : 'text-yo-gray'}`}
-              onClick={() => setActiveTab('home')}
+              className="bg-white/20 backdrop-blur text-white border border-white/30 hover:bg-white/30 rounded-full px-8 py-3 text-lg font-semibold"
+              onClick={() => setIsAddFriendOpen(true)}
             >
-              <Activity className="w-5 h-5" />
-              <span className="text-xs font-medium">Home</span>
+              Add Friend
             </Button>
-            <Button 
-              variant="ghost" 
-              className={`flex flex-col items-center space-y-1 py-2 px-4 ${activeTab === 'friends' ? 'text-yo-purple' : 'text-yo-gray'}`}
-              onClick={() => setActiveTab('friends')}
-            >
-              <Users className="w-5 h-5" />
-              <span className="text-xs font-medium">Friends</span>
-            </Button>
-            <Button 
-              variant="ghost" 
-              className={`flex flex-col items-center space-y-1 py-2 px-4 ${activeTab === 'activity' ? 'text-yo-purple' : 'text-yo-gray'}`}
-              onClick={() => setActiveTab('activity')}
-            >
-              <Bell className="w-5 h-5" />
-              <span className="text-xs font-medium">Activity</span>
-            </Button>
-            <Button 
-              variant="ghost" 
-              className={`flex flex-col items-center space-y-1 py-2 px-4 ${activeTab === 'profile' ? 'text-yo-purple' : 'text-yo-gray'}`}
-              onClick={() => setActiveTab('profile')}
-            >
-              <User className="w-5 h-5" />
-              <span className="text-xs font-medium">Profile</span>
-            </Button>
+            
+            <Dialog open={isAddFriendOpen} onOpenChange={setIsAddFriendOpen}>
+              <DialogContent className="max-w-sm rounded-3xl bg-white">
+                <DialogHeader>
+                  <DialogTitle className="text-2xl font-bold text-gray-800 text-center">Add Friend</DialogTitle>
+                  <p className="text-gray-600 text-sm text-center">Enter email to add a friend</p>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <Input
+                    type="email"
+                    placeholder="friend@example.com"
+                    value={friendEmail}
+                    onChange={(e) => setFriendEmail(e.target.value)}
+                    className="px-4 py-3 border border-gray-200 rounded-2xl text-lg"
+                    onKeyPress={(e) => e.key === 'Enter' && friendEmail && addFriendMutation.mutate(friendEmail)}
+                  />
+                  <div className="flex space-x-3">
+                    <Button 
+                      variant="outline" 
+                      className="flex-1 py-3 rounded-2xl" 
+                      onClick={() => setIsAddFriendOpen(false)}
+                    >
+                      Cancel
+                    </Button>
+                    <Button 
+                      className="flex-1 py-3 bg-purple-600 text-white rounded-2xl hover:bg-purple-700"
+                      onClick={() => addFriendMutation.mutate(friendEmail)}
+                      disabled={!friendEmail || addFriendMutation.isPending}
+                    >
+                      {addFriendMutation.isPending ? "Adding..." : "Add"}
+                    </Button>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
           </div>
+        ) : (
+          <div className="space-y-1">
+            {friends.map((friendship, index) => (
+              <button
+                key={friendship.id}
+                onClick={() => handleFriendYoClick(friendship.friendId)}
+                disabled={sendYoMutation.isPending}
+                className={`
+                  w-full ${getColorForFriend(index)} 
+                  py-6 px-6 text-left
+                  hover:scale-[1.02] active:scale-[0.98] 
+                  transition-all duration-200 
+                  shadow-lg hover:shadow-xl
+                  ${sendYoMutation.isPending ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
+                `}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-white font-bold text-xl tracking-wider uppercase">
+                    {friendship.friend.firstName || friendship.friend.email?.split('@')[0] || 'Friend'}
+                  </span>
+                  <div className="text-white/80 text-sm font-medium">
+                    TAP TO YO
+                  </div>
+                </div>
+              </button>
+            ))}
+            
+            {/* Add Friend Button at bottom of list */}
+            <button
+              onClick={() => setIsAddFriendOpen(true)}
+              className="w-full bg-white/20 backdrop-blur border-2 border-white/30 border-dashed py-6 px-6 text-center hover:bg-white/30 transition-all duration-200"
+            >
+              <span className="text-white font-bold text-lg tracking-wider">+ ADD FRIEND</span>
+            </button>
+            
+            <Dialog open={isAddFriendOpen} onOpenChange={setIsAddFriendOpen}>
+              <DialogContent className="max-w-sm rounded-3xl bg-white">
+                <DialogHeader>
+                  <DialogTitle className="text-2xl font-bold text-gray-800 text-center">Add Friend</DialogTitle>
+                  <p className="text-gray-600 text-sm text-center">Enter email to add a friend</p>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <Input
+                    type="email"
+                    placeholder="friend@example.com"
+                    value={friendEmail}
+                    onChange={(e) => setFriendEmail(e.target.value)}
+                    className="px-4 py-3 border border-gray-200 rounded-2xl text-lg"
+                    onKeyPress={(e) => e.key === 'Enter' && friendEmail && addFriendMutation.mutate(friendEmail)}
+                  />
+                  <div className="flex space-x-3">
+                    <Button 
+                      variant="outline" 
+                      className="flex-1 py-3 rounded-2xl" 
+                      onClick={() => setIsAddFriendOpen(false)}
+                    >
+                      Cancel
+                    </Button>
+                    <Button 
+                      className="flex-1 py-3 bg-purple-600 text-white rounded-2xl hover:bg-purple-700"
+                      onClick={() => addFriendMutation.mutate(friendEmail)}
+                      disabled={!friendEmail || addFriendMutation.isPending}
+                    >
+                      {addFriendMutation.isPending ? "Adding..." : "Add"}
+                    </Button>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
+        )}
+      </div>
+
+      {/* Simple menu bar at bottom */}
+      <div className="fixed bottom-0 left-0 right-0 bg-black/20 backdrop-blur border-t border-white/20">
+        <div className="flex items-center justify-center py-3">
+          <Button 
+            variant="ghost" 
+            className="text-white/70 hover:text-white hover:bg-white/10 px-6 py-2 rounded-full"
+            onClick={async () => {
+              await apiRequest('POST', '/api/auth/logout');
+              window.location.reload();
+            }}
+          >
+            Logout
+          </Button>
         </div>
-      </nav>
+      </div>
     </div>
   );
 }
