@@ -261,7 +261,10 @@ export default function Home() {
               <Button 
                 variant="ghost" 
                 size="sm" 
-                onClick={() => window.location.href = '/api/logout'}
+                onClick={async () => {
+                  await apiRequest('POST', '/api/auth/logout');
+                  window.location.reload();
+                }}
                 className="text-yo-gray hover:text-yo-purple"
               >
                 Logout
