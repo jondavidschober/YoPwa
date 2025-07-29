@@ -33,19 +33,35 @@ self.addEventListener('fetch', (event) => {
 
 // Push event for notifications
 self.addEventListener('push', (event) => {
-  const options = {
-    body: event.data ? event.data.text() : 'Someone sent you a Yo!',
-    icon: '/icon-192.png',
-    badge: '/icon-192.png',
+  let notificationData = {
+    title: 'New Yo!',
+    body: 'Someone sent you a Yo!',
+    icon: '/icon.svg',
+    badge: '/icon.svg',
     vibrate: [100, 50, 100],
+    tag: 'yo-notification',
+    requireInteraction: false,
     data: {
       dateOfArrival: Date.now(),
-      primaryKey: 1
+      url: '/'
     }
   };
 
+  // Parse push data if available
+  if (event.data) {
+    try {
+      const pushData = event.data.json();
+      if (pushData.title) notificationData.title = pushData.title;
+      if (pushData.body) notificationData.body = pushData.body;
+      if (pushData.data) notificationData.data = { ...notificationData.data, ...pushData.data };
+    } catch (e) {
+      // Fallback to text if JSON parsing fails
+      notificationData.body = event.data.text();
+    }
+  }
+
   event.waitUntil(
-    self.registration.showNotification('New Yo!', options)
+    self.registration.showNotification(notificationData.title, notificationData)
   );
 });
 

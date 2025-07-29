@@ -19,6 +19,7 @@ export default function Home() {
   const [friendEmail, setFriendEmail] = useState("");
   const [activeTab, setActiveTab] = useState("home");
   const [ws, setWs] = useState<WebSocket | null>(null);
+  const [notificationPermission, setNotificationPermission] = useState(Notification.permission);
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -34,6 +35,28 @@ export default function Home() {
       return;
     }
   }, [user, isLoading, toast]);
+
+  // Request notification permission on mount
+  useEffect(() => {
+    const requestNotificationPermission = async () => {
+      if ('Notification' in window && 'serviceWorker' in navigator) {
+        if (Notification.permission === 'default') {
+          const permission = await Notification.requestPermission();
+          setNotificationPermission(permission);
+        }
+        
+        // Register service worker
+        try {
+          await navigator.serviceWorker.register('/sw.js');
+          console.log('Service Worker registered');
+        } catch (error) {
+          console.error('Service Worker registration failed:', error);
+        }
+      }
+    };
+    
+    requestNotificationPermission();
+  }, []);
 
   // WebSocket connection
   useEffect(() => {
@@ -51,10 +74,39 @@ export default function Home() {
     socket.onmessage = (event) => {
       const data = JSON.parse(event.data);
       if (data.type === 'yo_received') {
+        const senderName = data.data.sender.firstName || 'Someone';
+        
+        // Show toast notification
         toast({
           title: "New Yo!",
-          description: `${data.data.sender.firstName || 'Someone'} sent you a Yo!`,
+          description: `${senderName} sent you a Yo!`,
         });
+        
+        // Show browser/PWA notification
+        if (Notification.permission === 'granted') {
+          try {
+            const notification = new Notification('New Yo!', {
+              body: `${senderName} sent you a Yo!`,
+              icon: '/icon.svg',
+              badge: '/icon.svg',
+              vibrate: [100, 50, 100],
+              tag: 'yo-notification',
+              requireInteraction: false,
+              silent: false
+            });
+            
+            notification.onclick = () => {
+              window.focus();
+              notification.close();
+            };
+            
+            // Auto close after 5 seconds
+            setTimeout(() => notification.close(), 5000);
+          } catch (error) {
+            console.error('Failed to show notification:', error);
+          }
+        }
+        
         // Refresh queries
         queryClient.invalidateQueries({ queryKey: ['/api/yos/recent'] });
         queryClient.invalidateQueries({ queryKey: ['/api/notifications/count'] });
@@ -71,7 +123,7 @@ export default function Home() {
     return () => {
       socket.close();
     };
-  }, [user, toast]);
+  }, [user, toast, notificationPermission]);
 
   // Queries
   const { data: friends = [] } = useQuery<(Friendship & { friend: UserType })[]>({
@@ -237,8 +289,18 @@ export default function Home() {
               <h1 className="text-2xl font-black text-yo-purple">Yo</h1>
             </div>
             <div className="flex items-center space-x-2">
-              <Button variant="ghost" size="sm" className="relative p-2">
-                <Bell className="h-5 w-5 text-yo-gray" />
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="relative p-2"
+                onClick={async () => {
+                  if (notificationPermission === 'default') {
+                    const permission = await Notification.requestPermission();
+                    setNotificationPermission(permission);
+                  }
+                }}
+              >
+                <Bell className={`h-5 w-5 ${notificationPermission === 'granted' ? 'text-yo-green' : 'text-yo-gray'}`} />
                 {notificationCount.count > 0 && (
                   <Badge className="absolute -top-1 -right-1 h-5 w-5 rounded-full p-0 bg-yo-pink text-white text-xs flex items-center justify-center">
                     {notificationCount.count}
@@ -283,6 +345,21 @@ export default function Home() {
               <div className="mb-8">
                 <h2 className="text-4xl font-black text-yo-dark mb-2">Ready to Yo?</h2>
                 <p className="text-yo-gray">Tap to send a Yo to your friends</p>
+                {notificationPermission !== 'granted' && (
+                  <div className="mt-4 p-3 bg-yo-orange/10 rounded-xl">
+                    <p className="text-sm text-yo-orange font-medium mb-2">🔔 Enable notifications for the best experience!</p>
+                    <Button 
+                      size="sm" 
+                      className="bg-yo-orange text-white hover:bg-yo-orange/90"
+                      onClick={async () => {
+                        const permission = await Notification.requestPermission();
+                        setNotificationPermission(permission);
+                      }}
+                    >
+                      Enable Notifications
+                    </Button>
+                  </div>
+                )}
               </div>
               
               {/* Main Yo Button */}
