@@ -26,9 +26,10 @@ Preferred communication style: Simple, everyday language.
 - **PostgreSQL** session storage with connect-pg-simple
 - **WebSocket Server** for real-time message notifications
 
-### Database Design
-- **PostgreSQL** with Drizzle ORM for type-safe database operations
-- **Neon Database** serverless PostgreSQL hosting
+### Database Design  
+- **Dual Database Support**: PostgreSQL (Replit) + SQLite (self-hosted)
+- **Drizzle ORM** for type-safe database operations across both systems
+- **SQLite for Self-hosting**: Zero-config local database with file persistence
 - Schema includes users, friendships, yo_messages, and sessions tables
 - Supports friendship requests with pending/accepted status
 - Message read/unread tracking
@@ -36,10 +37,11 @@ Preferred communication style: Simple, everyday language.
 ## Key Components
 
 ### Authentication System
-- **Replit Auth OIDC** integration for secure authentication
-- **Session management** with PostgreSQL storage
+- **Simple Demo Authentication** for easy self-hosting
+- **Session management** with configurable storage (memory/SQLite)
 - **Middleware protection** for authenticated routes
 - User profile management with email-based friend discovery
+- **Self-hosted Ready**: Docker + SQLite for zero-dependency deployment
 
 ### Real-time Communication
 - **WebSocket server** for instant message delivery
