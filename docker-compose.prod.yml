@@ -1,0 +1,43 @@
+version: "3.8"
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - yo-app
+
+  yo-app:
+    build: .
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=file:/app/data/yo.db
+      - SESSION_SECRET=${SESSION_SECRET:-yo-super-secret-key-change-this-in-production}
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--no-verbose",
+          "--tries=1",
+          "--spider",
+          "http://localhost:5000/api/auth/user",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    # No ports exposed - only accessible through Caddy
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,49 @@
+# Development values for yo-app
+# This is a YAML-formatted file.
+
+replicaCount: 1
+
+image:
+  repository: yo-app
+  pullPolicy: Never # Use local images in development
+  tag: "latest"
+
+service:
+  type: NodePort
+  port: 80
+  targetPort: 5000
+
+ingress:
+  enabled: false
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+persistence:
+  enabled: true
+  storageClass: "" # Use default storage class
+  size: 1Gi
+
+env:
+  NODE_ENV: development
+  SESSION_SECRET: "dev-secret-not-for-production"
+
+# Relaxed security for development
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+  readOnlyRootFilesystem: false
+  runAsNonRoot: true
+  runAsUser: 1000

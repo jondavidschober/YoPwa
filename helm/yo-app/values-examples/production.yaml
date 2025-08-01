@@ -1,0 +1,64 @@
+# Production values for yo-app
+# This is a YAML-formatted file.
+
+replicaCount: 1
+
+image:
+  repository: yo-app
+  pullPolicy: Always
+  tag: "v1.0.0"
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 5000
+
+ingress:
+  enabled: true
+  className: "tailscale"
+  annotations:
+  hosts:
+    - host: yo-app.yourcompany.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: yo-app-tls
+      hosts:
+        - yo-app.yourcompany.com
+
+resources:
+  limits:
+    cpu: 1000m
+    memory: 1Gi
+  requests:
+    cpu: 500m
+    memory: 512Mi
+
+persistence:
+  enabled: true
+  storageClass: "fast-ssd"
+  size: 5Gi
+  annotations:
+    backup.kubernetes.io/enabled: "true"
+
+env:
+  NODE_ENV: production
+  SESSION_SECRET: "CHANGE-THIS-TO-A-SECURE-SECRET-IN-PRODUCTION"
+
+# Security hardening for production
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65534
+  fsGroup: 65534
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+  readOnlyRootFilesystem: false
+  runAsNonRoot: true
+  runAsUser: 65534

@@ -1,0 +1,14 @@
+apiVersion: v2
+name: yo-app
+description: A Helm chart for Yo App - a modern PWA application
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+keywords:
+  - pwa
+  - webapp
+  - sqlite
+home: https://github.com/yourusername/yo-app
+maintainers:
+  - name: Yo App Team
+    email: team@yourapp.com
