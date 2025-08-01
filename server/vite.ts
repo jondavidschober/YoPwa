@@ -8,6 +8,23 @@ import { nanoid } from "nanoid";
 
 const viteLogger = createLogger();
 
+export function log(message: string) {
+  console.log(message);
+}
+
+export function serveStatic(app: Express) {
+  const staticPath = path.join(process.cwd(), "dist");
+  app.use(express.static(staticPath));
+  
+  // Handle SPA routing - serve index.html for all non-API routes
+  app.get("*", (req, res, next) => {
+    if (req.path.startsWith("/api/") || req.path.startsWith("/ws")) {
+      return next();
+    }
+    res.sendFile(path.join(staticPath, "index.html"));
+  });
+}
+
 export async function setupVite(app: Express, server: Server) {
   const serverOptions = {
     middlewareMode: true,

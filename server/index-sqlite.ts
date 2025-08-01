@@ -1,7 +1,6 @@
 import express from "express";
 import { registerRoutes } from "./routes-sqlite";
-import { setupVite } from "./vite";
-import path from "path";
+import { serveStatic } from "./static";
 
 async function main() {
   const app = express();
@@ -10,21 +9,14 @@ async function main() {
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
 
-  // Setup Vite for development
+  // Setup development or production static serving
   if (process.env.NODE_ENV === "development") {
-    await setupVite(app);
+    // Import vite only in development to avoid bundling it
+    const { setupVite } = await import("./vite");
+    await setupVite(app, null as any);
   } else {
     // Serve static files in production
-    const staticPath = path.join(process.cwd(), "dist", "public");
-    app.use(express.static(staticPath));
-    
-    // Handle SPA routing - serve index.html for all non-API routes
-    app.get("*", (req, res, next) => {
-      if (req.path.startsWith("/api/") || req.path.startsWith("/ws")) {
-        return next();
-      }
-      res.sendFile(path.join(staticPath, "index.html"));
-    });
+    serveStatic(app);
   }
 
   // Register API routes and WebSocket

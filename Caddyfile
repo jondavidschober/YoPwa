@@ -1,0 +1,33 @@
+{localhost.test} {
+    reverse_proxy yo-app:5000
+    
+    # Enable compression
+    encode gzip
+    
+    # Security headers
+    header {
+        # Enable HSTS
+        Strict-Transport-Security max-age=31536000;
+        # Prevent MIME sniffing
+        X-Content-Type-Options nosniff
+        # Enable XSS filtering
+        X-XSS-Protection "1; mode=block"
+        # Prevent framing
+        X-Frame-Options DENY
+        # Referrer policy 
+        Referrer-Policy strict-origin-when-cross-origin
+        # Remove server info
+        -Server
+    }
+    
+    # Serve static assets with long cache
+    @static {
+        path *.css *.js *.png *.jpg *.jpeg *.gif *.ico *.svg *.woff *.woff2 *.ttf *.eot
+    }
+    header @static Cache-Control max-age=31536000
+    
+    # Health check endpoint (optional)
+    handle /health {
+        respond "OK" 200
+    }
+}
